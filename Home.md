@@ -9,7 +9,15 @@ It also provides a mechanism to build and get services which use the decorator p
 [decorator pattern]: https://en.wikipedia.org/wiki/Decorator_pattern
 
 ## Setup
-The decorator builder provides [an Autofac module] to register all of its components. Include the following within your regular dependency injection registrations and you are good to go.
+### Install NuGet package(s)
+Install the NuGet package **CSF.DecoratorBuilder** to the project in which your dependency injection registrations are performed.
+
+Optionally, if your wish to use [dynamic decorator creation] from projects which do not reference Autofac themselves, then install the package **CSF.DecoratorBuilder.Interfaces** to these. *The interfaces package is very small, it contains only three interfaces and no concrete logic. It also has no dependency-upon or reference-to Autofac.*
+
+[dynamic decorator creation]: Dynamic_registration
+
+### Register the decorator builder module
+Decorator builder provides [an Autofac module] to register all of its components. Include the following within your regular dependency injection registrations and you are good to go.
 
 [an Autofac module]: https://autofaccn.readthedocs.io/en/latest/configuration/modules.html
 
@@ -19,81 +27,23 @@ builder.RegisterModule<AutoFac.DecoratorBuilder.DecoratorBuilderModule>();
 ```
 
 ## Usage in your project
-The decorator builder presents three main mechanisms of usage:
+Firstly, ensure that all of the implementations of your services, including decorator classes are *registered as their own class types*.  This means that, in your registrations, if you are using either `.As<T>()` or `.AsImplementedInterfaces()` then be sure to add `.AsSelf()` to these registrations.
 
-* Registering services statically
-* Registering services dynamically, using Autofac references
-* Registering services dynamically, without references to Autofac
+### [Registering decorated services statically]
+The simplest way to get services which use the decorator pattern. The way in which the service is built from decorators is configured within the Autofac registration itself.
 
-Firstly though, *you must register the individual classes which shall be part of the decorator-based service.* The following kind of registration would be suitable:
+[Registering decorated services statically]: Static_registration
 
-```csharp
-builder.RegisterType<ConcreteService>();
-builder.RegisterType<ServiceDecorator1>();
-builder.RegisterType<ServiceDecorator2>();
-```
+### [Resolving decorated services dynamically]
+Used when the makeup of a service, including the 'shape' of its decorators needs to be decided at run-time.
 
-If you wish to register any of these classes as interface implementations then be sure to include `.AsSelf()` in the registration.
+[Resolving decorated services dynamically]: Dynamic_resolution
 
-If you are already bulk-registering types via assembly-scanning then - as long as classes are registered as themselves - then you already have this requirement covered.
+### How the decorator builder works
+Every service which uses the decorator pattern is based upon a **service type**, almost always an interface.
 
-### Registering services statically
-Static registration is the simplest way to register decorated services. It is applicable for services using the decorator pattern which always use the same decorator classes, in the same order.
+The service always begins with an **initial implementation**. This is a normal concrete class which implements the service type.
 
-Registrations related to the building of the decorator 'stack' may be placed alongside other Autofac registrations, using one of the two new extension methods: `RegisterDecoratedService` or `RegisterDecoratedServiceType`. For example:
+Then, the service may have one or more **decorator classes**. Each of these takes an instance of the service type in its constructor as a dependency but derives from the service type itself.
 
-```csharp
-using CSF.DecoratorBuilder;
-
-builder.RegisterDecoratedService<IServiceType>(
-    x =>
-   x.UsingInitialImpl<ConcreteService>()
-    .ThenWrapWith<ServiceDecorator1>()
-    .ThenWrapWith<ServiceDecorator2>()
-);
-```
-
-### Registering services dynamically with Autofac
-The second easiest way to build services using decorators is to write a factory class. This example deals with factories which are created *in a project/assembly which has references to Autofac itself*. The following section deals with factories which have no references to Autofac.
-
-You might want a factory like this if you have some logic which will decide upon the 'shape' of the service which uses decorators. Perhaps you will use some other dependencies to decide upon which decorators are used, or in which order. This is all accomplished by taking a dependency upon the interface `IGetsAutofacDecoratedService`. This is registered for you via `DecoratorBuilderModule` (see **Setup**, above). Here is an example of usage.
-
-```csharp
-public class CoffeeMakerFactory
-{
-  readonly IGetsAutofacDecoratedService serviceProvider;
-  readonly ICustomer customer;
-
-  public IMakesCoffee GetCoffeeMaker()
-  {
-    return serviceProvider.GetDecoratedService<IMakesCoffee>(b => {
-      builder = b.UsingInitialImpl<CoffeePot>();
-      if(customer.IsVegan) {
-        return builder.ThenWrapWith<SoyMilkDecorator>();
-      }
-      else {
-        return builder.ThenWrapWith<CowsMilkDecorator>();
-      }
-    });
-  }
-
-  public CoffeeMakerFactory(IGetsAutofacDecoratedService serviceProvider, ICustomer customer)
-  {
-    this.serviceProvider = serviceProvider;
-    this.customer = customer;
-  }
-}
-```
-
-### Registering services dynamically without Autofac
-The last mechanism offered by this library to build decorated services does not require any references to the Autofac libraries. Instead it requires only a reference to the very small **CSF.DecoratorBuilder.Interfaces** NuGet package.
-
-Its usage is almost identical to the example presented above, except that the interface for the service provider is named `IGetsDecoratedService`.
-
-The difference between this and the Autofac version is that the Autofac version permits the passing of [Autofac parameters] to its methods. Doing so, however mandates a reference to Autofac's own assemblies & NuGet package.
-
-The `IGetsDecoratedService` does not permit Autofac parameters on the other hand. The only way to pass parameters is via overloads permitting up to seven typed objects. These are interpreted internally as if they were **typed parameters**, and so you may not pass more than one of the same type (the same limitation as in Autofac itself).
-
-Having a service provider, available without Autofac references, allows a project to push 'strategy selection' logic out of the assemblies where dependency injection registrations are performed. It allows this kind of logic to live alongside unit-testable business logic classes, which do not depend upon complex technologies such as DI.
-
-[Autofac parameters]: https://autofaccn.readthedocs.io/en/latest/resolve/parameters.html
+This creates a 'Russian doll'-like structure. Each decorator wraps an instance of the service, adding functionality, but is itself a candidate for being wrapped.
