@@ -72,3 +72,14 @@ To dynamically resolve services, use the first factory for a more powerful API, 
 [your own custom Module classes]: https://autofaccn.readthedocs.io/en/latest/configuration/modules.html
 [Resolving decorated services dynamically]: Dynamic_resolution
 [Autofac Parameters]: https://autofaccn.readthedocs.io/en/latest/register/parameters.html
+
+## A note on compatibility
+The two NuGet packages from this repository are multi-targeted to the following environments/runtimes:
+
+* `net45`
+* `net461`
+* `netstandard1.1`
+* `netstandard2.0`
+* `netstandard2.1`
+
+The packages work with (and are routinely tested with) both **Autofac 4.x** and **Autofac 5.x**.  Please note that *Autofac version 5.0.0 and higher does not support* either of `net45` or `netstandard1.1`.  Although the packages from this repository support all of the environments above, to use either `net45` or `netstandard1.1` you will need to stick with Autofac version 4.x.
