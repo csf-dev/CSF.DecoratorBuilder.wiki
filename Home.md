@@ -1,16 +1,16 @@
 ## Introduction
-This small library presents an enhancement to the way in which [Autofac] can register and resolve services/components which make use of the [decorator pattern].
+The packages in this repository present an enhancement to the way in which developers using [Autofac] can register and resolve services/components which make use of the [decorator pattern]. Using these libraries, the registration and resolution of these services can be *clearer*, and more *easily customizable* then when using Autofac alone.
 
-This library assists by presenting *a fluent interface* to express the 'stack' of decorators and by cutting down on boilerplate code.
+The main content of these packages are interfaces which present *a fluent interface* for a builder, allowing the developer to clearly express the complete 'stack' of implementations which make up a single service interface. This is accomplished with very little boilerplate code.
 
-It also provides a mechanism to build and get services which use the decorator pattern *without requiring references to Autofac*.
+Also - in the **CSF.DecoratorBuilder.Interfaces** package - is a mechanism to build and get services which use the decorator pattern *without requiring a reference to Autofac itself*.
 
 [Autofac]: https://autofac.org/
 [decorator pattern]: https://en.wikipedia.org/wiki/Decorator_pattern
 
 ## Setup
-### Install NuGet package(s)
-Install the NuGet package **CSF.DecoratorBuilder** to the project in which your dependency injection registrations are performed.
+### Install the NuGet package(s)
+Install the NuGet package **CSF.DecoratorBuilder** to the project(s) which contain your Autofac dependency injection registrations/Modules.
 
 Optionally, if your wish to use [dynamic decorator creation] from projects which do not reference Autofac themselves, then install the package **CSF.DecoratorBuilder.Interfaces** to these. *The interfaces package is very small, it contains only three interfaces and no concrete logic. It also has no dependency-upon or reference-to Autofac.*
 
