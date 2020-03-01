@@ -1,49 +1,74 @@
 ## Introduction
-The packages in this repository present an enhancement to the way in which developers using [Autofac] can register and resolve services/components which make use of the [decorator pattern]. Using these libraries, the registration and resolution of these services can be *clearer*, and more *easily customizable* then when using Autofac alone.
+The packages in this repository present an enhancement to the way in which developers using [Autofac] can register and resolve services/components which make use of the [decorator pattern]. Using these libraries, the registration and resolution of these services can be *clearer* and *more easily customizable* then using Autofac alone.
 
-The main content of these packages are interfaces which present *a fluent interface* for a builder, allowing the developer to clearly express the complete 'stack' of implementations which make up a single service interface. This is accomplished with very little boilerplate code.
+*Because the [chain of responsibility pattern] is structurally the same as decorator*, these packages may also be used for services which are based upon chain of responsibility also.  The usage and syntax is identical.
 
-Also - in the **CSF.DecoratorBuilder.Interfaces** package - is a mechanism to build and get services which use the decorator pattern *without requiring a reference to Autofac itself*.
+## What's in the packages?
+Consumers of these packages can expect to find **a decorated-service factory** which presents *a fluent interface* for the building of services.  The builder allows the developer to specify the full 'stack' of concrete implementations which will be used to compose the final service.  Additionally, for times when the makeup of the stack is known at development time, **an extension method** is available for the Autofac `ContainerBuilder` to register/build services directly from your registrations.  These mechanisms involve *very little boilerplate code* and allow developers to focus on how the decorator-based service is composed and how implementations are nested.
 
 [Autofac]: https://autofac.org/
 [decorator pattern]: https://en.wikipedia.org/wiki/Decorator_pattern
+[chain of responsibility pattern]: https://en.wikipedia.org/wiki/Chain-of-responsibility_pattern
 
-## Setup
-### Install the NuGet package(s)
-Install the NuGet package **CSF.DecoratorBuilder** to the project(s) which contain your Autofac dependency injection registrations/Modules.
+## Getting started
+### Step 1: Install the NuGet package(s)
+Install the NuGet package **CSF.DecoratorBuilder** to the project(s) which contain your Autofac dependency injection registrations/Modules.  *Do not install this package to any projects which do not themselves reference Autofac.*
 
-Optionally, if your wish to use [dynamic decorator creation] from projects which do not reference Autofac themselves, then install the package **CSF.DecoratorBuilder.Interfaces** to these. *The interfaces package is very small, it contains only three interfaces and no concrete logic. It also has no dependency-upon or reference-to Autofac.*
+If you want to [use the decorator-builder from projects *which do not reference Autofac themselves*], then install the package **CSF.DecoratorBuilder.Interfaces** to these projects.  The interfaces package is *very small* & has *no dependency-upon or reference-to Autofac.*  Manually-installing the interfaces package is purely **optional**; only install it if you want it.
 
-[dynamic decorator creation]: Dynamic_registration
+[use the decorator-builder from projects *which do not reference Autofac themselves*]: Dynamic_registration
 
-### Register the decorator builder module
-Decorator builder provides [an Autofac module] to register all of its components. Include the following within your regular dependency injection registrations and you are good to go.
+### Step 2: Register the decorator builder module
+Decorator builder provides [an Autofac module] to register its own components & services. Include the following within your application's dependency injection registrations and you are good to go.
 
 [an Autofac module]: https://autofaccn.readthedocs.io/en/latest/configuration/modules.html
 
 ```csharp
-// ContainerBuilder builder;
+// builder is an instance of Autofac's ContainerBuilder.
 builder.RegisterModule<AutoFac.DecoratorBuilder.DecoratorBuilderModule>();
 ```
 
-## Usage in your project
-Firstly, ensure that all of the implementations of your services, including decorator classes are *registered as their own class types*.  This means that, in your registrations, if you are using either `.As<T>()` or `.AsImplementedInterfaces()` then be sure to add `.AsSelf()` to these registrations.
+### Step 3: Ensure your registrations are compatible
+The architecture of the decorator builder makes some assumptions about the organisation and style of your Autofac registrations.  The most important is that every concrete implementation class used in a decorated service must be registered **as itself**; they may also be registered as any number of additional types (this is unimportant to the decorator builder).
 
-### [Registering decorated services statically]
-The simplest way to get services which use the decorator pattern. The way in which the service is built from decorators is configured within the Autofac registration itself.
+Here are some examples:
+
+```csharp
+// These registrations are compatible, they can be used in decorated services just fine
+// builder is an instance of Autofac's ContainerBuilder.
+builder.RegisterAssemblyTypes(someAssembly)
+    .AsSelf()
+    .AsImplementedInterfaces();
+builder.RegisterType<MyService>()
+    .AsSelf()
+    .As<IMyServiceInterface>();
+// This is OK, because no .AsXyz() has been added
+builder.RegisterType<MyService>();
+
+// These registrations would be problematic.  They don't register the implementation
+// as its own concrete type, making it impossible to resolve it that way.
+// You would need to alter them to include .AsSelf()
+builder.RegisterAssemblyTypes(someAssembly)
+    .AsImplementedInterfaces();
+builder.RegisterType<MyService>()
+    .As<IMyServiceInterface>();
+```
+
+### Step 4: Resolve some services!
+This package presents two main modes of use
+
+* **[Registering decorated services statically]**
+
+    This is *the simplest way* to set-up services which use the decorator pattern.  An extension method for `ContainerBuilder` allows specifying how services are to be composed directly from within an Autofac registration. such as in [your own custom Module classes].
+* **[Resolving decorated services dynamically]**
+
+    When the composition of the implementations which create a service needs to decided at run-time, developers may write logic which consumes *a decorator-based-service factory*.  This exposes the same fluent API as above, but allows the logic to be removed from the registration code.  There are two parallel versions of this factory.
+    * One is declared in the **CSF.DecoratorBuilder** NuGet package which requires a reference to Autofac.
+    * The other is declared within the **CSF.DecoratorBuilder.Interfaces** package which may be consumed without a reference to Autofac itself.
+    
+To dynamically resolve services, use the first factory for a more powerful API, including full usage of [Autofac Parameters], at the cost of needing to keep the service-creation logic inside of an assembly which references Autofac.  Use the second factory if you prefer to keep the service-composition logic in an assembly which does not directly reference Autofac, at the cost of a less powerful API.
 
 [Registering decorated services statically]: Static_registration
-
-### [Resolving decorated services dynamically]
-Used when the makeup of a service, including the 'shape' of its decorators needs to be decided at run-time.
-
+[your own custom Module classes]: https://autofaccn.readthedocs.io/en/latest/configuration/modules.html
 [Resolving decorated services dynamically]: Dynamic_resolution
-
-### How the decorator builder works
-Every service which uses the decorator pattern is based upon a **service type**, almost always an interface.
-
-The service always begins with an **initial implementation**. This is a normal concrete class which implements the service type.
-
-Then, the service may have one or more **decorator classes**. Each of these takes an instance of the service type in its constructor as a dependency but derives from the service type itself.
-
-This creates a 'Russian doll'-like structure. Each decorator wraps an instance of the service, adding functionality, but is itself a candidate for being wrapped.
+[Autofac Parameters]: https://autofaccn.readthedocs.io/en/latest/register/parameters.html
