@@ -1,7 +1,7 @@
 ## Introduction
 The packages in this repository present an enhancement to the way in which developers using [Autofac] can register and resolve services/components which make use of the [decorator pattern]. Using these libraries, the registration and resolution of these services can be *clearer* and *more easily customizable* then using Autofac alone.
 
-*Because the [chain of responsibility pattern] is structurally the same as decorator*, these packages may also be used for services which are based upon chain of responsibility also.  The usage and syntax is identical.
+*Because the [chain of responsibility pattern] is structurally the same as decorator*, these packages may also be used for services which are based upon chain of responsibility.  The usage and syntax is identical.
 
 ## What's in the packages?
 Consumers of these packages can expect to find **a decorated-service factory** which presents *a fluent interface* for the building of services.  The builder allows the developer to specify the full 'stack' of concrete implementations which will be used to compose the final service.  Additionally, for times when the makeup of the stack is known at development time, **an extension method** is available for the Autofac `ContainerBuilder` to register/build services directly from your registrations.  These mechanisms involve *very little boilerplate code* and allow developers to focus on how the decorator-based service is composed and how implementations are nested.
