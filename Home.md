@@ -16,7 +16,7 @@ Install the NuGet package **CSF.DecoratorBuilder** to the project(s) which conta
 
 If you want to [use the decorator-builder from projects *which do not reference Autofac themselves*], then install the package **CSF.DecoratorBuilder.Interfaces** to these projects.  The interfaces package is *very small* & has *no dependency-upon or reference-to Autofac.*  Manually-installing the interfaces package is purely **optional**; only install it if you want it.
 
-[use the decorator-builder from projects *which do not reference Autofac themselves*]: Dynamic_registration
+[use the decorator-builder from projects *which do not reference Autofac themselves*]: Dynamic_resolution
 
 ### Step 2: Register the decorator builder module
 Decorator builder provides [an Autofac module] to register its own components & services. Include the following within your application's dependency injection registrations and you are good to go.
